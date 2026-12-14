@@ -344,7 +344,9 @@ pub fn disk_write(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
     trace("Disk write size exceeds 1024 bytes")
     panic()
   }
-  diskw_ffi(get_addr(bytes), size.reinterpret_as_int())
+  let count = diskw_ffi(get_addr(bytes), size.reinterpret_as_int())
+  ignore(bytes)
+  count
 }
 
 ///|
@@ -356,7 +358,9 @@ pub fn disk_read(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
     trace("Disk write size exceeds 1024 bytes")
     panic()
   }
-  diskr_ffi(get_addr(bytes), size.reinterpret_as_int())
+  let count = diskr_ffi(get_addr(bytes), size.reinterpret_as_int())
+  ignore(bytes)
+  count
 }
 
 ///|

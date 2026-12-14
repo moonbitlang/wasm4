@@ -13,6 +13,7 @@
 //  limitations under the License.
 
 ///|
-#owned(bytes)
+// The Wasm ABI passes the payload address, not the object header.
+#borrow(bytes)
 extern "wasm" fn get_addr(bytes : FixedArray[Byte]) -> Int32 =
-  #|(func (param i32) (result i32) (call $moonbit.decref (local.get 0)) (i32.add (local.get 0) (i32.const 8)))
+  #|(func (param i32) (result i32) (local.get 0))
