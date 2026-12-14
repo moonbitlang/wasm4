@@ -17,3 +17,17 @@
 #borrow(bytes)
 extern "wasm" fn get_addr(bytes : FixedArray[Byte]) -> Int32 =
   #|(func (param i32) (result i32) (local.get 0))
+
+///|
+fn disk_write_impl(bytes : FixedArray[Byte], size : Int32) -> Int32 {
+  let count = diskw_ffi(get_addr(bytes), size)
+  ignore(bytes)
+  count
+}
+
+///|
+fn disk_read_impl(bytes : FixedArray[Byte], size : Int32) -> Int32 {
+  let count = diskr_ffi(get_addr(bytes), size)
+  ignore(bytes)
+  count
+}
