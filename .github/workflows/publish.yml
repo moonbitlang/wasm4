@@ -18,10 +18,8 @@ jobs:
           moonrun --version
       - name: moon check
         run: |
-          moon check
-          moon check --target wasm
-          moon check --source-dir example/snake
-          moon check --source-dir example/snake --target wasm
+          moon check --deny-warn --target wasm,wasm-gc
+          moon build example/snake --release --target wasm,wasm-gc
       - name: publish
         run: |
           rm -r example
