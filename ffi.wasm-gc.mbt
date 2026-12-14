@@ -13,12 +13,10 @@
 //  limitations under the License.
 
 ///|
-fn get_addr(bytes : FixedArray[Byte]) -> Int32 {
-  copy_to_memory(bytes, bytes.length())
-}
-
-///|
-fn copy_to_memory(bytes : FixedArray[Byte], size : Int32) -> Int32 {
+fn prepare_input(
+  bytes : FixedArray[Byte],
+  size~ : Int32 = bytes.length(),
+) -> Int32 {
   for i in 0..<size {
     store_byte(address_HEAP + i, bytes[i])
   }
@@ -30,7 +28,7 @@ let address_HEAP = 0x19a0
 
 ///|
 fn disk_write_impl(bytes : FixedArray[Byte], size : Int32) -> Int32 {
-  diskw_ffi(copy_to_memory(bytes, size), size)
+  diskw_ffi(prepare_input(bytes, size~), size)
 }
 
 ///|

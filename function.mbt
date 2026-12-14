@@ -57,7 +57,7 @@ pub fn Sprite::blit(
   height : Int32,
   flags : BlitFlag,
 ) -> Unit {
-  blit_ffi(get_addr(self.0), x, y, width, height, flags.to_int())
+  blit_ffi(prepare_input(self.0), x, y, width, height, flags.to_int())
   ignore(self)
 }
 
@@ -80,7 +80,7 @@ pub fn Sprite::blit_sub(
   flags : BlitFlag,
 ) -> Unit {
   blit_sub_ffi(
-    get_addr(self.0),
+    prepare_input(self.0),
     x,
     y,
     width,
@@ -132,7 +132,7 @@ pub fn text(s : String, x : Int32, y : Int32) -> Unit {
   let bytes = FixedArray::make(s.length() * 4 + 1, Byte::default())
   let mut offset = 0
   s.iter().each(ch => offset += bytes.set_utf8_char(offset, ch))
-  text_ffi(get_addr(bytes), x, y)
+  text_ffi(prepare_input(bytes), x, y)
   ignore(bytes)
 }
 
@@ -335,18 +335,26 @@ pub fn tone_note_mode(
 }
 
 ///|
+fn check_disk_size(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
+  guard size <= 1024 else {
+    trace("Disk transfer size exceeds 1024 bytes")
+    panic()
+  }
+  guard size <= bytes.length().reinterpret_as_uint() else {
+    trace("Disk transfer size exceeds buffer length")
+    panic()
+  }
+  size.reinterpret_as_int()
+}
+
+///|
 /// Writes up to `size` bytes from `bytes` into persistent storage.
 ///
 /// Any previously saved data on the disk is replaced.
 /// Panics if `size` exceeds 1024 or the buffer length.
 /// @return the number of bytes written, which may be less than `size`.
 pub fn disk_write(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
-  if size > 1024 {
-    trace("Disk write size exceeds 1024 bytes")
-    panic()
-  }
-  guard size <= bytes.length().reinterpret_as_uint() else { panic() }
-  disk_write_impl(bytes, size.reinterpret_as_int())
+  disk_write_impl(bytes, check_disk_size(bytes, size))
 }
 
 ///|
@@ -356,12 +364,7 @@ pub fn disk_write(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
 /// 
 /// @return the number of bytes read, which may be less than `size`
 pub fn disk_read(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
-  if size > 1024 {
-    trace("Disk read size exceeds 1024 bytes")
-    panic()
-  }
-  guard size <= bytes.length().reinterpret_as_uint() else { panic() }
-  disk_read_impl(bytes, size.reinterpret_as_int())
+  disk_read_impl(bytes, check_disk_size(bytes, size))
 }
 
 ///|
@@ -370,7 +373,7 @@ pub fn trace(s : String) -> Unit {
   let bytes = FixedArray::make(s.length() * 4 + 1, Byte::default())
   let mut offset = 0
   s.iter().each(ch => offset += bytes.set_utf8_char(offset, ch))
-  trace_ffi(get_addr(bytes))
+  trace_ffi(prepare_input(bytes))
   ignore(bytes)
 }
 
