@@ -20,3 +20,4 @@ jobs:
         run: moon check --deny-warn --target wasm,wasm-gc
       - name: moon fmt (no diff)
         run: moon fmt --check
+      - run: moon build example/snake --release --target wasm,wasm-gc

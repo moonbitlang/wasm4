@@ -1,0 +1,17 @@
+import {
+  "moonbitlang/wasm4",
+  "moonbitlang/core/deque",
+  "moonbitlang/core/random",
+}
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: {
+    "wasm": {
+      "import-memory": { "module": "env", "name": "memory" },
+      "heap-start-address": 6560,
+    },
+    "wasm-gc": { "import-memory": { "module": "env", "name": "memory" } },
+  },
+)

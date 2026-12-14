@@ -14,6 +14,7 @@
 //  limitations under the License.
 
 ///|
+#export_name("start")
 pub fn start() -> Unit {
   @wasm4.set_palette(1, @wasm4.rgb(0xfbf7f3))
   @wasm4.set_palette(2, @wasm4.rgb(0xe5b083))
@@ -25,6 +26,7 @@ pub fn start() -> Unit {
 let game : Game = Game::new()
 
 ///|
+#export_name("update")
 pub fn upd() -> Unit {
   game.update()
 }
