@@ -1,30 +1,75 @@
-name: publish-pacakge
-run-name: publish to mooncakes
-on: 
-  release: 
-    types: [released]
+name: publish-package
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      published_tag: ${{ steps.prepublish.outputs.published_tag }}
     steps:
       - uses: actions/checkout@v4
-      - name: install
+        with:
+          persist-credentials: false
+
+      - name: install-ubuntu
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
-          echo "$HOME/.moon/bin" >> $GITHUB_PATH
-      - name: moon version
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: post install
         run: |
           moon version --all
-          moonrun --version
-      - name: moon check
+          moon update
+
+      - name: prepublish check
+        id: prepublish
         run: |
+          moon fmt --check
           moon check --deny-warn --target wasm,wasm-gc
+          moon test --target wasm,wasm-gc
           moon build example/snake --release --target wasm,wasm-gc
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' moon.mod)"
+          if [[ -z "$version" ]]; then
+            echo "could not read package version from moon.mod" >&2
+            exit 1
+          fi
+          echo "published_tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: exclude example cartridges from the package
+        run: rm -r example
+
       - name: publish
-        run: |
-          rm -r example
-          echo $SECRET > ~/.moon/credentials.json
-          moon publish
-          rm ~/.moon/credentials.json
         env:
           SECRET: ${{ secrets.MOONCAKES_MOONBITLANG_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "$SECRET" ]; then
+            echo "Error: MOONCAKES_MOONBITLANG_TOKEN secret is not set."
+            echo "Please contact an admin to grant access to this secret."
+            exit 1
+          fi
+          echo "$SECRET" > ~/.moon/credentials.json
+          moon publish
+          rm ~/.moon/credentials.json
+
+  tag:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: tag published commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISHED_TAG: ${{ needs.publish.outputs.published_tag }}
+        shell: bash
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/$PUBLISHED_TAG" \
+            -f sha="$GITHUB_SHA"
