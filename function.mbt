@@ -338,29 +338,30 @@ pub fn tone_note_mode(
 /// Writes up to `size` bytes from `bytes` into persistent storage.
 ///
 /// Any previously saved data on the disk is replaced.
+/// Panics if `size` exceeds 1024 or the buffer length.
 /// @return the number of bytes written, which may be less than `size`.
 pub fn disk_write(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
   if size > 1024 {
     trace("Disk write size exceeds 1024 bytes")
     panic()
   }
-  let count = diskw_ffi(get_addr(bytes), size.reinterpret_as_int())
-  ignore(bytes)
-  count
+  guard size <= bytes.length().reinterpret_as_uint() else { panic() }
+  disk_write_impl(bytes, size.reinterpret_as_int())
 }
 
 ///|
 /// Reads up to `size` bytes from persistent storage into `bytes`.
+/// Bytes beyond the actual read count are unchanged.
+/// Panics if `size` exceeds 1024 or the buffer length.
 /// 
 /// @return the number of bytes read, which may be less than `size`
 pub fn disk_read(bytes : FixedArray[Byte], size : UInt32) -> Int32 {
   if size > 1024 {
-    trace("Disk write size exceeds 1024 bytes")
+    trace("Disk read size exceeds 1024 bytes")
     panic()
   }
-  let count = diskr_ffi(get_addr(bytes), size.reinterpret_as_int())
-  ignore(bytes)
-  count
+  guard size <= bytes.length().reinterpret_as_uint() else { panic() }
+  disk_read_impl(bytes, size.reinterpret_as_int())
 }
 
 ///|
